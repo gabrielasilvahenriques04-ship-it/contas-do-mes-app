@@ -213,7 +213,10 @@ td.c-nota input:focus{color:var(--ink)}
 .mlist button:hover{background:rgba(255,255,255,.08);color:#fff}
 .mlist button.on{background:#1d4fa3;color:#fff}
 .mlist button.nd{color:#5f7499}
-@media(max-width:860px){.years{display:none}}
+.ymBtn{display:none}
+@media(max-width:860px){.ymBtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+ .ymBtn span{color:#9cc2f2;font-weight:500}.ymBtn i{font-style:normal;transition:transform .2s}.ymBtn[aria-expanded=true] i{transform:rotate(180deg)}
+ .years{display:none;max-height:55vh;margin-top:0}.years.open{display:flex}.years h4{display:none}.mlist{grid-template-columns:repeat(3,1fr);padding-left:22px}.mlist button{min-height:40px}}
 </style>
 </head><body>
 
@@ -233,6 +236,7 @@ td.c-nota input:focus{color:var(--ink)}
   <button data-v="objetivos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Objetivos</button>
   <button data-v="ano"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resumo do ano</button>
  </nav>
+ <button class="ymBtn" id="ymBtn" aria-expanded="false" aria-controls="years">Anos e meses <span id="ymCur"></span><i>▾</i></button>
  <div class="years" id="years"></div>
  <div class="quote"><b id="qPct">0%</b>dos ganhos deste mês ficaram por gastar.</div>
 </aside>
@@ -461,12 +465,13 @@ function csvFor(keys){const q=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.
 async function exp(all){if(!downloads){const bl=new Blob([csvFor(all?Object.keys(state.months):[cur])],{type:'text/csv'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=all?'contas-todas.csv':'contas-'+cur+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('status').textContent='Ficheiro exportado. Abre-o no Excel.';return}
  try{await downloads.save({filename:all?'contas-todas.csv':'contas-'+cur+'.csv',data:new Blob([csvFor(all?Object.keys(state.months):[cur])],{type:'text/csv'})});$('status').textContent='Ficheiro exportado. Abre-o no Excel.'}catch(e){$('status').textContent='A exportação foi cancelada.'}}
 $('csv').onclick=()=>exp(false);
-function renderYears(){const ys=new Set(Object.keys(state.months).filter(k=>hasRows(k)).map(k=>k.slice(0,4)));ys.add(cur.slice(0,4));
+function renderYears(){$('ymCur').textContent=MESES[+cur.slice(5)-1]+' '+cur.slice(0,4);const ys=new Set(Object.keys(state.months).filter(k=>hasRows(k)).map(k=>k.slice(0,4)));ys.add(cur.slice(0,4));
  const open=new Set([...document.querySelectorAll('#years details[open]')].map(d=>d.dataset.y));open.add(cur.slice(0,4));
  $('years').innerHTML='<h4>Anos</h4>'+[...ys].sort().reverse().map(y=>{let sal=0;for(let i=1;i<=12;i++){const t=tot(y+'-'+String(i).padStart(2,'0'));sal+=t.G-t.D}
   return `<details data-y="${y}"${open.has(y)?' open':''}><summary>${y}<small>${sal>=0?'+':''}${Math.round(sal).toLocaleString('pt-PT')} €</small></summary><div class="mlist">${MESES.map((n,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return `<button data-k="${k}" class="${k===cur?'on':''}${hasRows(k)?'':' nd'}">${n[0].toUpperCase()+n.slice(1,3)}</button>`}).join('')}</div></details>`}).join('');}
 function hasRows(k){const m=state.months[k];return !!m&&SECS.some(x=>(m[x.k]||[]).length)}
-$('years').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur=b.dataset.k;document.querySelectorAll('#years details').forEach(d=>{if(d.dataset.y!==cur.slice(0,4))d.open=false});if(view==='objetivos')view='painel';render()});
+$('ymBtn').onclick=()=>{const o=$('years').classList.toggle('open');$('ymBtn').setAttribute('aria-expanded',o)};
+$('years').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur=b.dataset.k;$('years').classList.remove('open');$('ymBtn').setAttribute('aria-expanded',false);document.querySelectorAll('#years details').forEach(d=>{if(d.dataset.y!==cur.slice(0,4))d.open=false});if(view==='objetivos')view='painel';render()});
 
 let tsPer='mes';
 const XCATS=['jantares','hoteis','viagens','saude','atividades','carro','roupa','documentacao','ginasio','coisas para a casa','gadgets','extras *','extraordinarios'];
@@ -527,7 +532,7 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  if(/\.json$/i.test(f.name)||f.type==='application/json'){try{const s=JSON.parse(await f.text());if(!s||!s.months)throw 0;
   const ks=Object.keys(s.months).sort(),n=ks.reduce((a,k)=>a+SECS.reduce((b,x)=>b+((s.months[k]||{})[x.k]||[]).length,0),0);
   pendingFull=s;pending=null;const lbl=k=>MESES[+k.slice(5)-1]+' de '+k.slice(0,4);
-  $('impTxt').textContent=`Cópia de segurança com ${n} movimentos em ${ks.length} meses (${lbl(ks[0])} a ${lbl(ks[ks.length-1])})`+((s.goals||[]).length?` e ${s.goals.length} objetivos`:'')+'. Vai substituir o que está nesta app.';
+  $('impTxt').textContent=`Cópia de segurança com ${n} movimentos em ${ks.length} meses (${lbl(ks[0])} a ${lbl(ks[ks.length-1])})`+((s.goals||[]).length?` e ${s.goals.length} objetivos`:'')+(s.foto?', com a foto de celebração':'')+'. Vai substituir o que está nesta app.';
   $('impBox').hidden=false;$('status').textContent='';window.scrollTo(0,0)}catch(err){pendingFull=null;$('status').textContent='Este ficheiro não é uma cópia de segurança válida.'}return}
  try{let rows;if(/\.csv$/i.test(f.name))rows=csvRows(await f.text());else{const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{cellDates:true});rows=[];wb.SheetNames.forEach(n=>{const r=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});if(!rows.length&&r.some(x=>x.some(c=>norm(c)==='tipo')))rows=r})}
   pending=parseRows(rows||[]);const ks=pending?Object.keys(pending).sort():[];
@@ -538,13 +543,13 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   $('impBox').hidden=false;$('status').textContent='';window.scrollTo(0,0)}
  catch(err){pending=null;$('status').textContent='Não consegui ler este ficheiro.'}};
 $('impNo').onclick=()=>{pending=null;pendingFull=null;$('impBox').hidden=true};
-$('impOk').onclick=()=>{if(pendingFull){state=pendingFull;state.budget=state.budget||{};state.goals=state.goals||[];pendingFull=null;isExample=false;$('notice').hidden=true;$('impBox').hidden=true;
+$('impOk').onclick=()=>{if(pendingFull){if(pendingFull.foto){try{localStorage.setItem('contas-foto',pendingFull.foto);FOTO=pendingFull.foto}catch(e){}}delete pendingFull.foto;state=pendingFull;state.budget=state.budget||{};state.goals=state.goals||[];pendingFull=null;isExample=false;$('notice').hidden=true;$('impBox').hidden=true;
   const ks=Object.keys(state.months).sort();cur=ks.includes(TODAY)?TODAY:ks.filter(k=>k<=TODAY).pop()||ks[ks.length-1]||TODAY;render();save();$('status').textContent='Cópia de segurança restaurada.';return}
  if(!pending)return;if(isExample){state={months:{},budget:{},goals:[]};isExample=false}
  const ks=Object.keys(pending).sort();ks.forEach(k=>state.months[k]=pending[k]);pending=null;$('impBox').hidden=true;
  cur=ks.includes(TODAY)?TODAY:ks.filter(k=>k<=TODAY).pop()||ks[ks.length-1];render();save();$('status').textContent='Importação concluída.'};
 $('csvAll').onclick=()=>exp(true);
-$('bak').onclick=()=>{const bl=new Blob([JSON.stringify(state)],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='contas-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('status').textContent='Cópia de segurança guardada.'};
+$('bak').onclick=()=>{const bl=new Blob([JSON.stringify(FOTO!==FOTO_DEF?Object.assign({},state,{foto:FOTO}):state)],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='contas-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('status').textContent='Cópia de segurança guardada.'};
 $('foto').onclick=()=>$('fotoFile').click();
 $('fotoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
  im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
