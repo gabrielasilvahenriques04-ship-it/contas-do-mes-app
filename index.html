@@ -228,6 +228,7 @@ td.c-nota input:focus{color:var(--ink)}
   <div><b>Contas do Mês</b></div>
  </div>
 
+ <div class="champ" id="champ" hidden><img id="champImg" alt="Emblema"><span>As finanças de um campeão</span></div>
  <div class="tiles" aria-hidden="true"></div>
  <nav id="nav">
   <button data-v="painel" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Painel</button>
@@ -532,7 +533,7 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  if(/\.json$/i.test(f.name)||f.type==='application/json'){try{const s=JSON.parse(await f.text());if(!s||!s.months)throw 0;
   const ks=Object.keys(s.months).sort(),n=ks.reduce((a,k)=>a+SECS.reduce((b,x)=>b+((s.months[k]||{})[x.k]||[]).length,0),0);
   pendingFull=s;pending=null;const lbl=k=>MESES[+k.slice(5)-1]+' de '+k.slice(0,4);
-  $('impTxt').textContent=`Cópia de segurança com ${n} movimentos em ${ks.length} meses (${lbl(ks[0])} a ${lbl(ks[ks.length-1])})`+((s.goals||[]).length?` e ${s.goals.length} objetivos`:'')+(s.foto?', com a foto de celebração':'')+'. Vai substituir o que está nesta app.';
+  $('impTxt').textContent=`Cópia de segurança com ${n} movimentos em ${ks.length} meses (${lbl(ks[0])} a ${lbl(ks[ks.length-1])})`+((s.goals||[]).length?` e ${s.goals.length} objetivos`:'')+(s.foto||s.emblema?', com '+[s.foto&&'a foto de celebração',s.emblema&&'o emblema'].filter(Boolean).join(' e '):'')+'. Vai substituir o que está nesta app.';
   $('impBox').hidden=false;$('status').textContent='';window.scrollTo(0,0)}catch(err){pendingFull=null;$('status').textContent='Este ficheiro não é uma cópia de segurança válida.'}return}
  try{let rows;if(/\.csv$/i.test(f.name))rows=csvRows(await f.text());else{const X=await loadXLSX(),wb=X.read(await f.arrayBuffer(),{cellDates:true});rows=[];wb.SheetNames.forEach(n=>{const r=X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});if(!rows.length&&r.some(x=>x.some(c=>norm(c)==='tipo')))rows=r})}
   pending=parseRows(rows||[]);const ks=pending?Object.keys(pending).sort():[];
@@ -543,18 +544,20 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   $('impBox').hidden=false;$('status').textContent='';window.scrollTo(0,0)}
  catch(err){pending=null;$('status').textContent='Não consegui ler este ficheiro.'}};
 $('impNo').onclick=()=>{pending=null;pendingFull=null;$('impBox').hidden=true};
-$('impOk').onclick=()=>{if(pendingFull){if(pendingFull.foto){try{localStorage.setItem('contas-foto',pendingFull.foto);FOTO=pendingFull.foto}catch(e){}}delete pendingFull.foto;state=pendingFull;state.budget=state.budget||{};state.goals=state.goals||[];pendingFull=null;isExample=false;$('notice').hidden=true;$('impBox').hidden=true;
+$('impOk').onclick=()=>{if(pendingFull){if(pendingFull.emblema){try{localStorage.setItem('contas-emblema',pendingFull.emblema)}catch(e){}showChamp()}delete pendingFull.emblema;if(pendingFull.foto){try{localStorage.setItem('contas-foto',pendingFull.foto);FOTO=pendingFull.foto}catch(e){}}delete pendingFull.foto;state=pendingFull;state.budget=state.budget||{};state.goals=state.goals||[];pendingFull=null;isExample=false;$('notice').hidden=true;$('impBox').hidden=true;
   const ks=Object.keys(state.months).sort();cur=ks.includes(TODAY)?TODAY:ks.filter(k=>k<=TODAY).pop()||ks[ks.length-1]||TODAY;render();save();$('status').textContent='Cópia de segurança restaurada.';return}
  if(!pending)return;if(isExample){state={months:{},budget:{},goals:[]};isExample=false}
  const ks=Object.keys(pending).sort();ks.forEach(k=>state.months[k]=pending[k]);pending=null;$('impBox').hidden=true;
  cur=ks.includes(TODAY)?TODAY:ks.filter(k=>k<=TODAY).pop()||ks[ks.length-1];render();save();$('status').textContent='Importação concluída.'};
 $('csvAll').onclick=()=>exp(true);
-$('bak').onclick=()=>{const bl=new Blob([JSON.stringify(FOTO!==FOTO_DEF?Object.assign({},state,{foto:FOTO}):state)],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='contas-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('status').textContent='Cópia de segurança guardada.'};
+$('bak').onclick=()=>{const bl=new Blob([JSON.stringify(Object.assign({},FOTO!==FOTO_DEF?Object.assign({},state,{foto:FOTO}):state,{emblema:(()=>{try{return localStorage.getItem('contas-emblema')||undefined}catch(e){}})()}))],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='contas-backup-'+TODAY+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('status').textContent='Cópia de segurança guardada.'};
 $('foto').onclick=()=>$('fotoFile').click();
 $('fotoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
  im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
   const d=c.toDataURL('image/jpeg',.82);try{localStorage.setItem('contas-foto',d);FOTO=d;render();$('status').textContent='Foto de celebração escolhida.'}catch(err){$('status').textContent='A foto é demasiado grande.'}};
  im.onerror=()=>{$('status').textContent='Não consegui abrir essa imagem.'};im.src=u};
+function showChamp(){let e=null;try{e=localStorage.getItem('contas-emblema')}catch(x){}$('champ').hidden=!e;if(e)$('champImg').src=e}
+showChamp();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 function load(json){try{const s=JSON.parse(json);if(s&&s.months){s.budget=s.budget||{};s.goals=s.goals||[];state=s;isExample=false;return true}}catch(e){}return false}
