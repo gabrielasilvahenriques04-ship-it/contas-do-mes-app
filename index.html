@@ -214,6 +214,9 @@ td.c-nota input:focus{color:var(--ink)}
 .mlist button.on{background:#1d4fa3;color:#fff}
 .mlist button.nd{color:#5f7499}
 .ymBtn{display:none}
+.catpop{position:absolute;z-index:70;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(13,33,71,.22);max-height:260px;overflow-y:auto;padding:4px;display:flex;flex-direction:column}
+.catpop button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;min-height:42px;color:inherit;font:15px Inter,sans-serif}
+.catpop button:hover,.catpop button:focus{background:var(--sky)}
 @media(max-width:860px){.ymBtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
  .ymBtn span{color:#9cc2f2;font-weight:500}.ymBtn i{font-style:normal;transition:transform .2s}.ymBtn[aria-expanded=true] i{transform:rotate(180deg)}
  .years{display:none;max-height:55vh;margin-top:0}.years.open{display:flex}.years h4{display:none}.mlist{grid-template-columns:repeat(3,1fr);padding-left:22px}.mlist button{min-height:40px}}
@@ -256,7 +259,7 @@ td.c-nota input:focus{color:var(--ink)}
   <label>Tipo<select id="aT"><option value="variaveis">Despesa variável</option><option value="fixas">Despesa fixa</option><option value="poupanca">Poupança</option><option value="ganhos">Ganho</option></select></label>
   <label>Data<input type="date" id="aD" required></label>
   <label>Descrição<input id="aDesc" placeholder="Ex.: compras da semana" required></label>
-  <label>Categoria<input id="aC" list="dl-variaveis" placeholder="Ex.: Supermercado"></label>
+  <label>Categoria<input id="aC" data-list="dl-variaveis" placeholder="Ex.: Supermercado"></label>
   <label>Valor (€)<input id="aV" inputmode="decimal" placeholder="0,00" required></label>
   <button class="btn solid" type="submit">Guardar</button>
  </form>
@@ -401,7 +404,7 @@ function renderTables(){
  const m=month();
  $('tables').innerHTML=SECS.map(s=>`<section class="panel sec"><div class="sh"><h2>${s.t}</h2><span class="hint" style="margin:0">${s.hint}</span><span class="tot">${eur(sum(m[s.k]))}</span></div>
  <div class="scroll"><table class="ed"><thead><tr><th class="c-d">Data</th><th>Descrição</th><th>Categoria</th><th>Notas</th><th class="c-v n">Valor (€)</th><th class="c-x"></th></tr></thead><tbody>
- ${m[s.k].length?m[s.k].map(r=>`<tr data-s="${s.k}" data-id="${esc(r.id)}"><td class="e c-dd"><input type="date" data-f="data" value="${esc(r.data)}" aria-label="Data"></td><td class="e c-desc"><input data-f="desc" value="${esc(r.desc)}" placeholder="Descrição" aria-label="Descrição"></td><td class="e c-cat"><input data-f="cat" list="dl-${s.k}" value="${esc(r.cat)}" placeholder="Categoria" aria-label="Categoria"></td><td class="e c-nota"><input data-f="nota" value="${esc(r.nota||'')}" placeholder="${/\*/.test(r.cat||'')?'Escreve uma nota…':''}" aria-label="Notas"></td><td class="e n c-v"><input data-f="valor" inputmode="decimal" value="${r.valor===''||r.valor==null?'':esc(String(r.valor).replace('.',','))}" placeholder="0,00" aria-label="Valor"></td><td class="c-x"><button class="del" data-del aria-label="Apagar linha">×</button></td></tr>`).join(''):`<tr class="empty"><td colspan="6">Ainda não há registos este mês.</td></tr>`}
+ ${m[s.k].length?m[s.k].map(r=>`<tr data-s="${s.k}" data-id="${esc(r.id)}"><td class="e c-dd"><input type="date" data-f="data" value="${esc(r.data)}" aria-label="Data"></td><td class="e c-desc"><input data-f="desc" value="${esc(r.desc)}" placeholder="Descrição" aria-label="Descrição"></td><td class="e c-cat"><input data-f="cat" data-list="dl-${s.k}" value="${esc(r.cat)}" placeholder="Categoria" aria-label="Categoria"></td><td class="e c-nota"><input data-f="nota" value="${esc(r.nota||'')}" placeholder="${/\*/.test(r.cat||'')?'Escreve uma nota…':''}" aria-label="Notas"></td><td class="e n c-v"><input data-f="valor" inputmode="decimal" value="${r.valor===''||r.valor==null?'':esc(String(r.valor).replace('.',','))}" placeholder="0,00" aria-label="Valor"></td><td class="c-x"><button class="del" data-del aria-label="Apagar linha">×</button></td></tr>`).join(''):`<tr class="empty"><td colspan="6">Ainda não há registos este mês.</td></tr>`}
  </tbody></table></div><button class="add" data-add="${s.k}">+ Adicionar linha</button></section>`).join('');
 }
 function renderBudget(){
@@ -437,7 +440,7 @@ $('clearEx').onclick=startFresh;
 const num=v=>{v=String(v).replace(/\s|€/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');return v===''?'':(isNaN(+v)?null:+v)};
 
 $('openAdd').onclick=()=>{const f=$('addForm');f.hidden=!f.hidden;if(!f.hidden){$('aD').value=cur===TODAY?now.toISOString().slice(0,10):cur+'-01';$('aDesc').focus()}};
-$('aT').onchange=()=>$('aC').setAttribute('list','dl-'+$('aT').value);
+$('aT').onchange=()=>$('aC').setAttribute('data-list','dl-'+$('aT').value);
 $('addForm').onsubmit=e=>{e.preventDefault();const v=num($('aV').value);if(v===null||v===''){$('aV').focus();return}
  realize();const d=$('aD').value||cur+'-01',k=d.slice(0,7);if(!state.months[k])state.months[k]=blank();
  M(k)[$('aT').value].push({id:uid(),data:d,desc:$('aDesc').value.trim(),cat:$('aC').value.trim(),valor:v});
@@ -558,6 +561,19 @@ $('fotoFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
  im.onerror=()=>{$('status').textContent='Não consegui abrir essa imagem.'};im.src=u};
 function showChamp(){let e=null;try{e=localStorage.getItem('contas-emblema')}catch(x){}$('champ').hidden=!e;if(e)$('champImg').src=e}
 showChamp();
+let pop=null,popIn=null;
+function catOpts(i){const k=i.dataset.list.slice(3),seen=new Set(),out=[];const add=c=>{c=String(c||'').trim();if(c&&!seen.has(c.toLowerCase())){seen.add(c.toLowerCase());out.push(c)}};
+ [...($(i.dataset.list)||{options:[]}).options].forEach(o=>add(o.value||o.textContent));Object.values(state.months).forEach(m=>(m[k]||[]).forEach(r=>add(r.cat)));return out}
+function closePop(){if(pop){pop.remove();pop=null;popIn=null}}
+function showPop(i){const q=norm(i.value),all=catOpts(i),list=q&&all.some(c=>norm(c)===q)?all:all.filter(c=>norm(c).includes(q));
+ if(!list.length){closePop();return}if(!pop){pop=document.createElement('div');pop.className='catpop';pop.setAttribute('role','listbox');document.body.appendChild(pop);
+  pop.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const t=popIn;t.value=b.textContent;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}));closePop()})}
+ popIn=i;pop.innerHTML=list.map(c=>`<button type="button" role="option">${esc(c)}</button>`).join('');
+ const r=i.getBoundingClientRect(),w=Math.max(r.width,200);pop.style.width=w+'px';pop.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+scrollX+'px';pop.style.top=r.bottom+4+scrollY+'px'}
+document.addEventListener('focusin',e=>{const i=e.target;if(i.matches&&i.matches('input[data-list]'))showPop(i);else if(!(pop&&pop.contains(i)))closePop()});
+document.addEventListener('input',e=>{if(e.target===popIn||(e.target.matches&&e.target.matches('input[data-list]')))showPop(e.target)});
+document.addEventListener('focusout',e=>{if(e.target===popIn)setTimeout(()=>{if(document.activeElement!==popIn)closePop()},150)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 function load(json){try{const s=JSON.parse(json);if(s&&s.months){s.budget=s.budget||{};s.goals=s.goals||[];state=s;isExample=false;return true}}catch(e){}return false}
